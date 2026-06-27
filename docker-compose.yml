@@ -46,6 +46,9 @@ services:
       EMAIL_FROM: ${EMAIL_FROM:-Genesis Coaching Institute <no-reply@genesiscoaching.example>}
       STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
       STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
+      UPLOAD_PUBLIC_URL: ${UPLOAD_PUBLIC_URL:-http://localhost/uploads}
+    volumes:
+      - genesis_uploads:/app/uploads
     depends_on:
       postgres:
         condition: service_healthy
@@ -85,6 +88,7 @@ services:
 
 volumes:
   genesis_pg_data:
+  genesis_uploads:
 
 networks:
   genesis_net:

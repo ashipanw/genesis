@@ -39,6 +39,9 @@ spec:
             - name: STRIPE_WEBHOOK_SECRET
               valueFrom:
                 secretKeyRef: { name: genesis-secrets, key: STRIPE_WEBHOOK_SECRET }
+          volumeMounts:
+            - name: uploads
+              mountPath: /app/uploads
           resources:
             requests: { cpu: "100m", memory: "128Mi" }
             limits: { cpu: "500m", memory: "512Mi" }
@@ -50,6 +53,10 @@ spec:
             httpGet: { path: /health, port: 4000 }
             initialDelaySeconds: 15
             periodSeconds: 20
+      volumes:
+        - name: uploads
+          persistentVolumeClaim:
+            claimName: genesis-uploads-pvc
 ---
 apiVersion: v1
 kind: Service

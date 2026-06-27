@@ -2,9 +2,10 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { api } from "@/lib/api";
 import { getToken, getUser, clearSession } from "@/lib/auth";
-import { Users, BookOpen, GraduationCap, IndianRupee, LogOut } from "lucide-react";
+import { Users, BookOpen, GraduationCap, IndianRupee, LogOut, ImagePlus } from "lucide-react";
 
 type Analytics = { total_students: number; total_courses: number; active_enrollments: number; total_revenue: number };
 
@@ -40,9 +41,14 @@ export default function AdminPage() {
     <section className="container-page py-16">
       <div className="flex items-center justify-between mb-10">
         <h1 className="font-display text-3xl font-bold">Admin overview</h1>
-        <button onClick={handleLogout} className="flex items-center gap-1.5 text-sm font-medium text-text-muted hover:text-foreground">
-          <LogOut size={16} /> Log out
-        </button>
+        <div className="flex items-center gap-5">
+          <Link href="/admin/stories" className="flex items-center gap-1.5 text-sm font-semibold text-brand-blue">
+            <ImagePlus size={16} /> Manage stories
+          </Link>
+          <button onClick={handleLogout} className="flex items-center gap-1.5 text-sm font-medium text-text-muted hover:text-foreground">
+            <LogOut size={16} /> Log out
+          </button>
+        </div>
       </div>
 
       <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
