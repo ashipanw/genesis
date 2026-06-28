@@ -66,6 +66,52 @@ async function createAnnouncement(req, res) {
   res.status(201).json({ announcement: result.rows[0] });
 }
 
+// ---------- Homepage success stories (testimonials) ----------
+
+async function listTestimonialsAdmin(req, res) {
+  const result = await db.query(`SELECT * FROM testimonials ORDER BY created_at DESC`);
+  res.json({ testimonials: result.rows });
+}
+
+async function createTestimonial(req, res) {
+  const { student_name, student_photo_url, course_name, rating, content, is_published } = req.body;
+  if (!student_name || !content) {
+    return res.status(400).json({ error: 'student_name and content are required' });
+  }
+  const result = await db.query(
+    `INSERT INTO testimonials (student_name, student_photo_url, course_name, rating, content, is_published)
+     VALUES ($1,$2,$3,$4,$5,$6) RETURNING *`,
+    [student_name, student_photo_url || null, course_name || null, rating || 5, content, is_published ?? true]
+  );
+  res.status(201).json({ testimonial: result.rows[0] });
+}
+
+async function updateTestimonial(req, res) {
+  const { id } = req.params;
+  const fields = ['student_name', 'student_photo_url', 'course_name', 'rating', 'content', 'is_published'];
+  const updates = [];
+  const params = [];
+  fields.forEach((f) => {
+    if (req.body[f] !== undefined) {
+      params.push(req.body[f]);
+      updates.push(`${f} = $${params.length}`);
+    }
+  });
+  if (!updates.length) return res.status(400).json({ error: 'No valid fields to update' });
+  params.push(id);
+  const result = await db.query(
+    `UPDATE testimonials SET ${updates.join(', ')} WHERE id = $${params.length} RETURNING *`,
+    params
+  );
+  if (!result.rows.length) return res.status(404).json({ error: 'Story not found' });
+  res.json({ testimonial: result.rows[0] });
+}
+
+async function deleteTestimonial(req, res) {
+  await db.query('DELETE FROM testimonials WHERE id = $1', [req.params.id]);
+  res.json({ message: 'Story deleted' });
+}
+
 async function analytics(req, res) {
   const [students, courses, enrollments, revenue] = await Promise.all([
     db.query(`SELECT COUNT(*) FROM users WHERE role = 'student'`),
@@ -89,4 +135,8 @@ module.exports = {
   uploadMaterial,
   createAnnouncement,
   analytics,
+  listTestimonialsAdmin,
+  createTestimonial,
+  updateTestimonial,
+  deleteTestimonial,
 };

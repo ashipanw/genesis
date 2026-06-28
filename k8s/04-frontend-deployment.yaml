@@ -15,11 +15,15 @@ spec:
     spec:
       containers:
         - name: frontend
+          # IMPORTANT: NEXT_PUBLIC_API_URL and NEXT_PUBLIC_SITE_URL are inlined
+          # into this image's JS bundle at build time (see section 4.1 in the
+          # README — `docker build --build-arg NEXT_PUBLIC_API_URL=... \
+          # --build-arg NEXT_PUBLIC_SITE_URL=...`). Setting them here as pod
+          # env vars has NO effect — if the domain changes, rebuild and push
+          # a new image instead of editing this file.
           image: <ECR_REPO_URI>/genesis-frontend:latest
           ports:
             - containerPort: 3000
-          envFrom:
-            - configMapRef: { name: genesis-config }
           resources:
             requests: { cpu: "100m", memory: "128Mi" }
             limits: { cpu: "500m", memory: "512Mi" }

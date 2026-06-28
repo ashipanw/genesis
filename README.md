@@ -185,11 +185,17 @@ docker run -d --name genesis_backend --network genesis_net -p 4000:4000 \
 docker exec genesis_backend node src/db/migrate.js
 docker exec genesis_backend node src/db/seed.js
 
-docker build -t genesis-frontend ./frontend
+docker build -t genesis-frontend ./frontend \
+  --build-arg NEXT_PUBLIC_API_URL=http://localhost:4000/api \
+  --build-arg NEXT_PUBLIC_SITE_URL=http://localhost:3000
 docker run -d --name genesis_frontend --network genesis_net -p 3000:3000 \
-  -e NEXT_PUBLIC_API_URL=http://localhost:4000/api \
   genesis-frontend
 ```
+
+Note the frontend's `NEXT_PUBLIC_*` values are baked into the build above via
+`--build-arg`, not passed with `-e` — Next.js inlines them into the client JS
+bundle at build time, so a `docker run -e NEXT_PUBLIC_API_URL=...` would
+silently have no effect on an already-built image.
 
 ---
 
@@ -209,7 +215,8 @@ docker tag genesis-backend:latest <ACCOUNT_ID>.dkr.ecr.<REGION>.amazonaws.com/ge
 docker push <ACCOUNT_ID>.dkr.ecr.<REGION>.amazonaws.com/genesis-backend:latest
 
 docker build -t genesis-frontend ./frontend \
-  --build-arg NEXT_PUBLIC_API_URL=https://www.genesiscoaching.example/api
+  --build-arg NEXT_PUBLIC_API_URL=https://www.genesiscoaching.example/api \
+  --build-arg NEXT_PUBLIC_SITE_URL=https://www.genesiscoaching.example
 docker tag genesis-frontend:latest <ACCOUNT_ID>.dkr.ecr.<REGION>.amazonaws.com/genesis-frontend:latest
 docker push <ACCOUNT_ID>.dkr.ecr.<REGION>.amazonaws.com/genesis-frontend:latest
 ```
@@ -229,8 +236,10 @@ docker push <ACCOUNT_ID>.dkr.ecr.<REGION>.amazonaws.com/genesis-frontend:latest
 
 Edit before applying:
 - `k8s/01-configmap-secret.yaml` — set `DB_HOST` to your RDS endpoint, real `CORS_ORIGIN`/
-  `NEXT_PUBLIC_*` URLs, and replace the placeholder `DB_PASSWORD` / `JWT_SECRET` secrets
-  (better: manage secrets via AWS Secrets Manager + External Secrets Operator)
+  `FRONTEND_URL`/`UPLOAD_PUBLIC_URL`, and replace the placeholder `DB_PASSWORD` / `JWT_SECRET`
+  secrets (better: manage secrets via AWS Secrets Manager + External Secrets Operator).
+  Note: `NEXT_PUBLIC_API_URL`/`NEXT_PUBLIC_SITE_URL` are deliberately **not** here — see 4.1,
+  they're set via `--build-arg` when the frontend image is built, not via the ConfigMap.
 - `k8s/03-backend-deployment.yaml`, `04-frontend-deployment.yaml`, `06-migrate-job.yaml`
   — replace `<ECR_REPO_URI>` with your ECR registry URI
 - `k8s/05-ingress.yaml` — replace `<ACM_CERTIFICATE_ARN>` and the `host` with your domain
@@ -289,7 +298,7 @@ comes in.
 
 ---
 
-## 6. API surface (summary)
+## 7. API surface (summary)
 
 | Method | Path | Auth | Description |
 |---|---|---|---|
@@ -309,6 +318,8 @@ comes in.
 | POST | `/api/admin/materials` | admin | Attach a material to a course |
 | POST | `/api/admin/announcements` | admin | Publish an announcement |
 | GET | `/api/admin/analytics` | admin | Student/course/revenue counters |
+| GET/POST/PUT/DELETE | `/api/admin/testimonials` | admin | Manage homepage success stories |
+| POST | `/api/admin/upload` | admin | Upload an image (story photo, etc.) |
 | GET | `/api/testimonials`, `/api/faculty`, `/api/blog`, `/api/announcements` | — | Public content |
 | POST | `/api/contact` | — | Contact form submission |
 | GET | `/api/tests/available` | student | Tests for enrolled courses |
@@ -378,7 +389,39 @@ of the same schema/API:
 
 ---
 
-## 9. Still not built (next candidates)
+## 9. Homepage success-story carousel
+
+The homepage now includes a rotating, swipeable carousel of student success
+stories (photo + quote), built to be content-manageable without touching code.
+
+- **Frontend**: `frontend/src/components/StoryCarousel.tsx` — autoplay (5.5s),
+  drag/swipe support, dot navigation, pauses on hover. Wired into
+  `frontend/src/app/page.tsx` in place of the old static testimonials strip.
+  Falls back to two demo stories if none are published yet, so the homepage
+  never looks empty.
+- **Admin UI**: `/admin/stories` (`frontend/src/app/admin/stories/page.tsx`) —
+  upload a photo, write the story, set a rating, publish/hide, or delete. Linked
+  from the **Manage stories** button on `/admin`.
+- **Backend**: 
+  - `POST /api/admin/upload` — multipart image upload (jpg/png/webp/gif, 5MB
+    max), saves to a local `uploads/` folder and returns a public URL.
+    Implemented in `backend/src/controllers/uploadController.js`; served
+    statically by Express at `/uploads/*`.
+  - `GET/POST/PUT/DELETE /api/admin/testimonials` — CRUD for stories, added in
+    `backend/src/controllers/adminController.js`.
+  - Public `GET /api/testimonials` (unchanged) feeds the homepage carousel with
+    only `is_published = true` rows.
+- **Storage**: in Docker Compose, uploads persist in a named volume
+  (`genesis_uploads`) mounted at `/app/uploads`, and NGINX proxies `/uploads/*`
+  to the backend so uploaded images are reachable from the browser. In
+  Kubernetes, `k8s/07-uploads-pvc.yaml` provisions a ReadWriteMany PVC (needs an
+  EFS StorageClass) for the same purpose across multiple backend replicas — for
+  a more production-durable approach, swap the upload controller to write
+  directly to S3 instead (see the comment in that file).
+
+---
+
+## 10. Still not built (next candidates)
 
 - **Live class integration** (Zoom/Google Meet): not implemented. The natural
   approach is a `live_sessions` table (course_id, meeting_url, scheduled_at) plus
@@ -393,7 +436,7 @@ of the same schema/API:
 
 ---
 
-## 10. Notes
+## 11. Notes
 
 - `materials.file_url` expects a URL (e.g. an S3 object URL) — wire up direct
   presigned uploads from the admin UI for production use.
