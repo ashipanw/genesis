@@ -1,0 +1,23 @@
+# Shared storage for /app/uploads (story photos, materials) across all backend
+# replicas. Needs an EFS-backed StorageClass (ReadWriteMany) since the backend
+# Deployment runs multiple pods that may land on different nodes.
+#
+# Set up the EFS CSI driver + StorageClass first:
+#   https://docs.aws.amazon.com/eks/latest/userguide/efs-csi.html
+#
+# RECOMMENDED for production instead: skip this PVC entirely and switch
+# uploadController.js to upload directly to S3 (a few lines of change —
+# swap multer.diskStorage for a multer-s3 storage engine). Local/EFS disk
+# is the quick path; S3 is the durable one.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: genesis-uploads-pvc
+  namespace: genesis
+spec:
+  accessModes:
+    - ReadWriteMany
+  storageClassName: efs-sc
+  resources:
+    requests:
+      storage: 5Gi

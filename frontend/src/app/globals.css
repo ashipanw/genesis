@@ -1,0 +1,117 @@
+@import "tailwindcss";
+
+:root {
+  --background: #ffffff;
+  --foreground: #14141f;
+
+  /* Genesis brand palette — single solid accent, used sparingly (80% white / 20% accent) */
+  --brand-blue: #4f46e5;
+  --brand-blue-dark: #3730a3;
+  --brand-purple: #9333ea;
+  /* Reserved for tiny accents only (badges, link underlines) — not full section backgrounds */
+  --brand-gradient: linear-gradient(135deg, var(--brand-blue) 0%, var(--brand-purple) 100%);
+  --surface-muted: #f6f6fb;
+  --surface-accent: #eef0fc;
+  --border-subtle: #e6e6f0;
+  --text-muted: #5b5b6e;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-brand-blue: var(--brand-blue);
+  --color-brand-blue-dark: var(--brand-blue-dark);
+  --color-brand-purple: var(--brand-purple);
+  --color-surface-muted: var(--surface-muted);
+  --color-surface-accent: var(--surface-accent);
+  --color-border-subtle: var(--border-subtle);
+  --color-text-muted: var(--text-muted);
+  --font-sans: "Inter", ui-sans-serif, system-ui;
+  --font-display: "Poppins", "Inter", ui-sans-serif, system-ui;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: "Inter", Arial, Helvetica, sans-serif;
+}
+
+h1, h2, h3, h4, .font-display {
+  font-family: "Poppins", "Inter", sans-serif;
+}
+
+/* ---------- Layout shell (per homepage spec) ---------- */
+
+/* Outer shell: 1440px max — used by the header bar */
+.shell-page {
+  max-width: 1440px;
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: 2rem;
+  padding-right: 2rem;
+}
+
+/* Content width: 1280px max — used inside every homepage section */
+.container-page {
+  max-width: 1280px;
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: 1.5rem;
+  padding-right: 1.5rem;
+}
+
+/* Section vertical rhythm: 100px top/bottom */
+.section-pad {
+  padding-top: 100px;
+  padding-bottom: 100px;
+}
+@media (max-width: 768px) {
+  .section-pad { padding-top: 64px; padding-bottom: 64px; }
+}
+
+/* Card radius: 20px, used by every card component */
+.card-radius {
+  border-radius: 20px;
+}
+
+/* ---------- Typography scale (per homepage spec) ---------- */
+
+.text-h1 { font-size: 64px; line-height: 1.08; font-weight: 800; letter-spacing: -0.01em; }
+.text-h2 { font-size: 42px; line-height: 1.15; font-weight: 700; }
+.text-h3 { font-size: 28px; line-height: 1.25; font-weight: 600; }
+.text-body-lg { font-size: 18px; line-height: 1.6; }
+
+@media (max-width: 768px) {
+  .text-h1 { font-size: 40px; }
+  .text-h2 { font-size: 30px; }
+  .text-h3 { font-size: 22px; }
+}
+
+/* ---------- Accent utilities (used sparingly — 20% rule) ---------- */
+
+.accent-bg { background: var(--brand-blue); }
+.accent-text { color: var(--brand-blue); }
+
+/* Gradient reserved for small accents (badges, kickers) — never full section backgrounds */
+.brand-gradient-text {
+  background: var(--brand-gradient);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.brand-gradient-bg {
+  background: var(--brand-gradient);
+}
+
+:focus-visible {
+  outline: 2px solid var(--brand-blue);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
